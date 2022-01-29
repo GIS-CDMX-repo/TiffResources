@@ -1,0 +1,107 @@
+import rasterio
+import numpy as np
+import time
+from random import randint
+
+class TiffCutter:
+	""" cuts a tif file into n-squares from delta size and saves them
+		on a specific directory
+		params:
+			delta: size of squares,
+			bands: number of bands from tiff,
+			skip: total pixels to skip,
+			directory: name of the directory to store the resultant tiffs
+			tiffMap: resultant mapped tiff of all squares
+	"""
+	def __init__(
+		self,
+		delta: int = 20,
+		bands: int = 6,
+		skip: int = 20,
+		directory: str = '.',
+		tiffMap: str = 'raster_map.tif'
+	):
+		self.delta = delta
+		self.bands = bands
+		self.directory = directory
+		self.tiffMap = tiffMap
+		self.skip = skip
+
+	def __check_all_bands(self, col):
+	    for channel in col:
+	        if np.isnan(channel):
+	            return True
+	    return False
+
+	def __save_raster(self, raster_image, ds):
+	    new_image = rasterio.open(
+	        f"{self.directory}/raster_{time.time()}.tif",
+	        'w',
+	        driver="GTiff",
+	        width=self.delta,
+	        height=self.delta,
+	        count=self.bands,
+	        nodata=np.nan,
+	        dtype=np.float64,
+	        transform=ds.transform
+	    )
+	    new_image.write(raster_image)
+	    new_image.close()
+
+	def __cut_image(self, sub_matrix, ds):
+	    for i in range(sub_matrix.shape[1]):
+	        for j in range(sub_matrix.shape[2]):
+	            if self.__check_all_bands(sub_matrix[:,j,i]):
+	                return False
+	    self.__save_raster(sub_matrix, ds)
+	    return True
+
+	def __color_square(self, sub_matrix):
+	    for i in range(sub_matrix.shape[1]):
+	        sub_matrix[:,0,i] = [
+	        	randint(0, 255) for k in range(self.bands)
+	        ]
+	    for i in range(sub_matrix.shape[1]):
+	        sub_matrix[:,19,i] = [
+	        	randint(0, 255) for k in range(self.bands)
+	        ]
+	    for j in range(sub_matrix.shape[2]):
+	        sub_matrix[:,j,0] = [
+	        	randint(0, 255) for k in range(self.bands)
+	        ]
+	    for j in range(sub_matrix.shape[2]):
+	        sub_matrix[:,j,19] = [
+	        	randint(0, 255) for k in range(self.bands)
+	        ]
+
+
+	def cut(self, ds):
+		image_cpy = rasterio.open(
+			self.tiffMap,
+			'w',
+			driver="GTiff",
+			width=ds.width,
+			height=ds.height,
+			count=self.bands,
+			nodata=np.nan,
+			dtype=np.float64,
+			transform=ds.transform
+		)
+		image_array = ds.read()
+		image_array_cpy = np.copy(image_array)
+		for i in range(0, ds.width, self.skip):
+			for j in range(0, ds.height, self.skip):
+			    if ( 
+			    	(i+self.delta)<=ds.width and 
+			    	(j+self.delta)<=ds.height
+			    ):
+			        if self.__cut_image(
+				        	image_array[:,j:j+self.delta,i:i+self.delta],
+				        	ds
+			        	):
+			            self.__color_square(
+			            	image_array_cpy[:,j:j+self.delta, i:i+self.delta]
+			            )
+		image_cpy.write(image_array_cpy)
+		image_cpy.close()
+			

@@ -1,0 +1,1 @@
+from tiffResources.TiffCutter import TiffCutter
