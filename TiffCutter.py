@@ -16,13 +16,11 @@ class TiffCutter:
 	def __init__(
 		self,
 		delta: int = 20,
-		bands: int = 6,
 		skip: int = 20,
 		directory: str = '.',
 		tiffMap: str = 'raster_map.tif'
 	):
 		self.delta = delta
-		self.bands = bands
 		self.directory = directory
 		self.tiffMap = tiffMap
 		self.skip = skip
@@ -40,7 +38,7 @@ class TiffCutter:
 	        driver="GTiff",
 	        width=self.delta,
 	        height=self.delta,
-	        count=self.bands,
+	        count=ds.count,
 	        nodata=np.nan,
 	        dtype=np.float64,
 	        transform=ds.transform
@@ -56,22 +54,22 @@ class TiffCutter:
 	    self.__save_raster(sub_matrix, ds)
 	    return True
 
-	def __color_square(self, sub_matrix):
+	def __color_square(self, sub_matrix, bands):
 	    for i in range(sub_matrix.shape[1]):
 	        sub_matrix[:,0,i] = [
-	        	randint(0, 255) for k in range(self.bands)
+	        	randint(0, 255) for k in range(bands)
 	        ]
 	    for i in range(sub_matrix.shape[1]):
 	        sub_matrix[:,19,i] = [
-	        	randint(0, 255) for k in range(self.bands)
+	        	randint(0, 255) for k in range(bands)
 	        ]
 	    for j in range(sub_matrix.shape[2]):
 	        sub_matrix[:,j,0] = [
-	        	randint(0, 255) for k in range(self.bands)
+	        	randint(0, 255) for k in range(bands)
 	        ]
 	    for j in range(sub_matrix.shape[2]):
 	        sub_matrix[:,j,19] = [
-	        	randint(0, 255) for k in range(self.bands)
+	        	randint(0, 255) for k in range(bands)
 	        ]
 
 
@@ -82,7 +80,7 @@ class TiffCutter:
 			driver="GTiff",
 			width=ds.width,
 			height=ds.height,
-			count=self.bands,
+			count=ds.count,
 			nodata=np.nan,
 			dtype=np.float64,
 			transform=ds.transform
@@ -100,7 +98,8 @@ class TiffCutter:
 				        	ds
 			        	):
 			            self.__color_square(
-			            	image_array_cpy[:,j:j+self.delta, i:i+self.delta]
+			            	image_array_cpy[:,j:j+self.delta, i:i+self.delta],
+			            	ds.count
 			            )
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
