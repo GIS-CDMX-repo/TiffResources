@@ -2,6 +2,7 @@ import rasterio
 import numpy as np
 import time
 from random import randint
+import os
 
 class TiffCutter:
 	""" cuts a tif file into n-squares from delta size and saves them
@@ -72,6 +73,10 @@ class TiffCutter:
 	        	randint(0, 255) for k in range(bands)
 	        ]
 
+	def __check_directory(self):
+		if not os.path.exists(self.directory):
+			os.makedirs(self.directory)
+
 
 	def cut(self, ds):
 		image_cpy = rasterio.open(
@@ -86,6 +91,7 @@ class TiffCutter:
 			transform=ds.transform
 		)
 		image_array = ds.read()
+		self.__check_directory()
 		image_array_cpy = np.copy(image_array)
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
