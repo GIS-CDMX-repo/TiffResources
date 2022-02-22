@@ -1,4 +1,5 @@
 import rasterio
+from rasterio.transform import from_origin
 import numpy as np
 import time
 from random import randint
@@ -32,27 +33,32 @@ class TiffCutter:
 	            return True
 	    return False
 
-	def __save_raster(self, raster_image, ds):
-	    new_image = rasterio.open(
-	        f"{self.directory}/raster_{time.time()}.tif",
-	        'w',
-	        driver="GTiff",
-	        width=self.delta,
-	        height=self.delta,
-	        count=ds.count,
-	        nodata=np.nan,
-	        dtype=np.float64,
-	        transform=ds.transform
-	    )
-	    new_image.write(raster_image)
-	    new_image.close()
+	def __save_raster(self, raster_image, ds, y, x):
+		x0, y0 = ds.transform[2], ds.transform[5]
+		size = ds.transform[0]
+		xf = x0 + (size*x)
+		yf = y0 + (size*y)
+		transform = from_origin(xf,yf,size,size)
+		new_image = rasterio.open(
+			f"{self.directory}/raster_{time.time()}.tif",
+			'w',
+			driver="GTiff",
+			width=self.delta,
+			height=self.delta,
+			count=ds.count,
+			nodata=np.nan,
+			dtype=np.float64,
+			transform=transform
+		)
+		new_image.write(raster_image)
+		new_image.close()
 
-	def __cut_image(self, sub_matrix, ds):
+	def __cut_image(self, sub_matrix, ds, y, x):
 	    for i in range(sub_matrix.shape[1]):
 	        for j in range(sub_matrix.shape[2]):
 	            if self.__check_all_bands(sub_matrix[:,j,i]):
 	                return False
-	    self.__save_raster(sub_matrix, ds)
+	    self.__save_raster(sub_matrix, ds, y, x)
 	    return True
 
 	def __color_square(self, sub_matrix, bands):
@@ -101,7 +107,9 @@ class TiffCutter:
 			    ):
 			        if self.__cut_image(
 				        	image_array[:,j:j+self.delta,i:i+self.delta],
-				        	ds
+				        	ds,
+				        	j,
+				        	i
 			        	):
 			            self.__color_square(
 			            	image_array_cpy[:,j:j+self.delta, i:i+self.delta],
@@ -109,4 +117,3 @@ class TiffCutter:
 			            )
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
-			
