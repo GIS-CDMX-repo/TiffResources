@@ -10,7 +10,6 @@ class TiffCutter:
 		on a specific directory
 		params:
 			delta: size of squares,
-			bands: number of bands from tiff,
 			skip: total pixels to skip,
 			directory: name of the directory to store the resultant tiffs
 			tiffMap: resultant mapped tiff of all squares
@@ -20,18 +19,26 @@ class TiffCutter:
 		delta: int = 20,
 		skip: int = 20,
 		directory: str = '.',
-		tiffMap: str = 'raster_map.tif'
+		tiffMap: str = 'raster_map.tif',
+		nodata: float = np.nan,
 	):
 		self.delta = delta
 		self.directory = directory
 		self.tiffMap = tiffMap
 		self.skip = skip
+		self.nodata = nodata
 
 	def __check_all_bands(self, col):
-	    for channel in col:
-	        if np.isnan(channel):
-	            return True
-	    return False
+		if np.isnan(self.nodata):
+		    for channel in col:
+		        if np.isnan(channel):
+		            return True
+		    return False
+		else:
+			for channel in col:
+				if channel == self.nodata:
+					return True
+			return False
 
 	def __save_raster(self, raster_image, ds, y, x):
 		x0, y0 = ds.transform[2], ds.transform[5]
