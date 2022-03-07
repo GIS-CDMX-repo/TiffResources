@@ -42,8 +42,8 @@ class TiffCutter:
 
 	def __save_raster(self, raster_image, ds, y, x):
 		x0, y0 = ds.transform[2], ds.transform[5]
-		sizex = src.transform[0]
-		sizey = src.transform[4]
+		sizex = ds.transform[0]
+		sizey = ds.transform[4]
 		xf = x0 + (sizex*x)
 		yf = y0 + (sizey*y)
 		transform = from_origin(xf,yf,sizex,sizex)
