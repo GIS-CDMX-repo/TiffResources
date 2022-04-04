@@ -2,10 +2,7 @@ import rasterio
 import numpy as np
 import geopandas as gpd
 from rasterio.transform import from_origin
-from osgeo import gdal
 import os
-import glob
-import subprocess
 
 class Numpy2Tiff:
 	def __init__(self,
