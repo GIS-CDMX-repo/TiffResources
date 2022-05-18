@@ -4,6 +4,9 @@ import numpy as np
 import time
 from random import randint
 import os
+from shapely.geometry import Polygon, box
+import geopandas as gpd
+import pandas as pd
 
 class TiffCutter:
 	""" cuts a tif file into n-squares from delta size and saves them
@@ -21,12 +24,15 @@ class TiffCutter:
 		directory: str = '.',
 		tiffMap: str = 'raster_map.tif',
 		nodata: float = np.nan,
+		shape_file: bool = False,
 	):
 		self.delta = delta
 		self.directory = directory
 		self.tiffMap = tiffMap
 		self.skip = skip
 		self.nodata = nodata
+		self.shape_file = shape_file
+		self.df = pd.DataFrame(columns=['geometry'])
 
 	def __check_all_bands(self, col):
 		if np.isnan(self.nodata):
@@ -39,6 +45,11 @@ class TiffCutter:
 				if channel == self.nodata:
 					return True
 			return False
+
+	def __write_shape_file(self, new_image):
+		poly = box(*new_image.bounds)
+		df1 = pd.DataFrame({'geometry': poly}, index=[0])
+		self.df = pd.concat([self.df,df1], axis=0, ignore_index=True)
 
 	def __save_raster(self, raster_image, ds, y, x):
 		x0, y0 = ds.transform[2], ds.transform[5]
@@ -58,6 +69,8 @@ class TiffCutter:
 			dtype=np.float64,
 			transform=transform
 		)
+		if self.shape_file:
+			self.__write_shape_file(new_image)
 		new_image.write(raster_image)
 		new_image.close()
 
@@ -125,3 +138,6 @@ class TiffCutter:
 			            )
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
+		if self.shape_file:
+			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
+			gdf.to_file('coordinates.shp')
