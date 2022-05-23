@@ -59,7 +59,7 @@ class TiffCutter:
 		yf = y0 + (sizey*y)
 		transform = from_origin(xf,yf,sizex,sizex)
 		new_image = rasterio.open(
-			f"{self.directory}/raster_{time.time()}.tif",
+			f"{self.directory}/raster/raster_{time.time()}.tif",
 			'w',
 			driver="GTiff",
 			width=self.delta,
@@ -101,13 +101,14 @@ class TiffCutter:
 	        ]
 
 	def __check_directory(self):
-		if not os.path.exists(self.directory):
-			os.makedirs(self.directory)
+		if not os.path.exists(f"{self.directory}/raster"):
+			os.makedirs(f"{self.directory}/raster")
 
 
 	def cut(self, ds):
+		self.__check_directory()
 		image_cpy = rasterio.open(
-			self.tiffMap,
+			f"{self.directory}/{self.tiffMap}",
 			'w',
 			driver="GTiff",
 			width=ds.width,
@@ -118,7 +119,6 @@ class TiffCutter:
 			transform=ds.transform
 		)
 		image_array = ds.read()
-		self.__check_directory()
 		image_array_cpy = np.copy(image_array)
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
@@ -140,4 +140,4 @@ class TiffCutter:
 		image_cpy.close()
 		if self.shape_file:
 			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
-			gdf.to_file('coordinates.shp')
+			gdf.to_file(f"{self.directory}/coordinates.shp")
