@@ -1,7 +1,6 @@
 import rasterio
 from rasterio.transform import from_origin
 import numpy as np
-import time
 from random import randint
 import os
 from shapely.geometry import Polygon, box
@@ -33,6 +32,7 @@ class TiffCutter:
 		self.nodata = nodata
 		self.shape_file = shape_file
 		self.df = pd.DataFrame(columns=['geometry'])
+		self.raster_num = 0
 
 	def __check_all_bands(self, col):
 		if np.isnan(self.nodata):
@@ -59,7 +59,7 @@ class TiffCutter:
 		yf = y0 + (sizey*y)
 		transform = from_origin(xf,yf,sizex,sizex)
 		new_image = rasterio.open(
-			f"{self.directory}/raster/raster_{time.time()}.tif",
+			f"{self.directory}/raster/raster_{self.raster_num}.tif",
 			'w',
 			driver="GTiff",
 			width=self.delta,
@@ -69,6 +69,7 @@ class TiffCutter:
 			dtype=np.float64,
 			transform=transform
 		)
+		self.raster_num += 1
 		if self.shape_file:
 			self.__write_shape_file(new_image)
 		new_image.write(raster_image)
@@ -88,7 +89,7 @@ class TiffCutter:
 	        	randint(0, 255) for k in range(bands)
 	        ]
 	    for i in range(sub_matrix.shape[1]):
-	        sub_matrix[:,19,i] = [
+	        sub_matrix[:,self.delta-1,i] = [
 	        	randint(0, 255) for k in range(bands)
 	        ]
 	    for j in range(sub_matrix.shape[2]):
@@ -96,7 +97,7 @@ class TiffCutter:
 	        	randint(0, 255) for k in range(bands)
 	        ]
 	    for j in range(sub_matrix.shape[2]):
-	        sub_matrix[:,j,19] = [
+	        sub_matrix[:,j,self.delta-1] = [
 	        	randint(0, 255) for k in range(bands)
 	        ]
 
