@@ -21,8 +21,9 @@ class Tiff2Numpy:
 		rasters = os.listdir(self.path)
 		numpy_rasters = []
 		for raster in rasters:
-			with rasterio.open(f"{self.path}/{raster}",'r') as ds:
-				numpy_rasters.append(ds.read())
+			if raster.endswith(".tif"):
+				with rasterio.open(f"{self.path}/{raster}",'r') as ds:
+					numpy_rasters.append(ds.read())
 		numpy_rasters = np.moveaxis(numpy_rasters, 1, 3)
 		np.save(f"resources/{name}", numpy_rasters, allow_pickle=True)
 
@@ -37,6 +38,7 @@ class Tiff2Numpy:
 		rasters = os.listdir(self.path)
 		numpy_rasters = []
 		for raster in rasters:
-			with rasterio.open(f"{self.path}/{raster}",'r') as ds:
-				numpy_rasters.append(ds.read())
+			if raster.endswith(".tif"):
+				with rasterio.open(f"{self.path}/{raster}",'r') as ds:
+					numpy_rasters.append(ds.read())
 		np.save(f"resources/{name}", numpy_rasters, allow_pickle=True)
