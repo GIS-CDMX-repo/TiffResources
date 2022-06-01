@@ -8,7 +8,7 @@ class Tiff2Numpy:
 		self.path = path
 
 
-	def convert(self, name):
+	def convert_2_nyxb(self, name):
 		rasters = os.listdir(self.path)
 		numpy_rasters = []
 		for raster in rasters:
