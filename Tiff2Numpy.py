@@ -7,8 +7,9 @@ class Tiff2Numpy:
 	images into a single numpy file.
 	"""
 
-	def __init__(self, path='.'):
-		self.path = path
+	def __init__(self, path_to_imgs='.', path_to_numpy='./resources'):
+		self.path_to_imgs = path_to_imgs
+		self.path_to_numpy = path_to_numpy
 
 	def convert_2_nyxb(self, name):
 		"""Cuts the n GeoTIFF images in path and saves a numpy
@@ -18,14 +19,14 @@ class Tiff2Numpy:
 			name: This is how the resulting numpy file will be named
 		
 		"""
-		rasters = os.listdir(self.path)
+		rasters = os.listdir(self.path_to_imgs)
 		numpy_rasters = []
 		for raster in rasters:
 			if raster.endswith(".tif"):
-				with rasterio.open(f"{self.path}/{raster}",'r') as ds:
+				with rasterio.open(f"{self.path_to_imgs}/{raster}",'r') as ds:
 					numpy_rasters.append(ds.read())
 		numpy_rasters = np.moveaxis(numpy_rasters, 1, 3)
-		np.save(f"resources/{name}", numpy_rasters, allow_pickle=True)
+		np.save(f"{self.path_to_numpy}/{name}", numpy_rasters, allow_pickle=True)
 
 	def convert_2_nbyx(self, name):
 		"""Cuts the n GeoTIFF images in path and saves a numpy
@@ -35,10 +36,10 @@ class Tiff2Numpy:
 			name: This is how the resulting numpy file will be named
 		
 		"""
-		rasters = os.listdir(self.path)
+		rasters = os.listdir(self.path_to_imgs)
 		numpy_rasters = []
 		for raster in rasters:
 			if raster.endswith(".tif"):
-				with rasterio.open(f"{self.path}/{raster}",'r') as ds:
+				with rasterio.open(f"{self.path_to_imgs}/{raster}",'r') as ds:
 					numpy_rasters.append(ds.read())
-		np.save(f"resources/{name}", numpy_rasters, allow_pickle=True)
+		np.save(f"{self.path_to_numpy}/{name}", numpy_rasters, allow_pickle=True)
