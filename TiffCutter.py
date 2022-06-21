@@ -24,6 +24,7 @@ class TiffCutter:
 		tiffMap: str = 'raster_map.tif',
 		nodata: float = np.nan,
 		shape_file: bool = False,
+		resources_dir: str = 'resources'
 	):
 		self.delta = delta
 		self.directory = directory
@@ -33,7 +34,7 @@ class TiffCutter:
 		self.shape_file = shape_file
 		self.df = pd.DataFrame(columns=['geometry'])
 		self.raster_num = 0
-		self.resources_dir = 'resources'
+		self.resources_dir = resources_dir
 
 	def __check_all_bands(self, col):
 		if np.isnan(self.nodata):
