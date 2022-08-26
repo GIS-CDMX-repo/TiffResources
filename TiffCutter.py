@@ -25,7 +25,8 @@ class TiffCutter:
 		tiffMap: str = 'raster_map.tif',
 		bands: list = [],
 		nodata: float = np.nan,
-		shape_file: bool = False,
+		shapefile: bool = False,
+		shapefile_name: str = 'coordinates',
 		resources_dir: str = 'resources'
 	):
 		self.delta = delta
@@ -34,7 +35,8 @@ class TiffCutter:
 		self.tiffMap = tiffMap
 		self.bands = bands
 		self.nodata = nodata
-		self.shape_file = shape_file
+		self.shapefile = shapefile
+		self.shapefile_name = shapefile_name
 		self.df = pd.DataFrame(columns=['geometry'])
 		self.raster_num = 0
 		self.resources_dir = resources_dir
@@ -51,7 +53,7 @@ class TiffCutter:
 					return True
 			return False
 
-	def __write_shape_file(self, new_image):
+	def __write_shapefile(self, new_image):
 		poly = box(*new_image.bounds)
 		df1 = pd.DataFrame({'geometry': poly}, index=[0])
 		self.df = pd.concat([self.df,df1], axis=0, ignore_index=True)
@@ -75,8 +77,8 @@ class TiffCutter:
 			transform=transform
 		)
 		self.raster_num += 1
-		if self.shape_file:
-			self.__write_shape_file(new_image)
+		if self.shapefile:
+			self.__write_shapefile(new_image)
 		new_image.write(raster_image)
 		new_image.close()
 
@@ -151,6 +153,6 @@ class TiffCutter:
 						)
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
-		if self.shape_file:
+		if self.shapefile:
 			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
-			gdf.to_file(f"{self.resources_dir}/coordinates.shp")
+			gdf.to_file(f"{self.resources_dir}/{self.shapefile_name}.shp")
