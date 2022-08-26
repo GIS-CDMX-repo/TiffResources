@@ -23,7 +23,7 @@ class TiffCutter:
 		skip: int = 20,
 		directory: str = '.',
 		tiffMap: str = 'raster_map.tif',
-		bands: list = []
+		bands: list = [],
 		nodata: float = np.nan,
 		shape_file: bool = False,
 		resources_dir: str = 'resources'
@@ -41,10 +41,10 @@ class TiffCutter:
 
 	def __check_all_bands(self, col):
 		if np.isnan(self.nodata):
-		    for channel in col:
-		        if np.isnan(channel):
-		            return True
-		    return False
+			for channel in col:
+				if np.isnan(channel):
+					return True
+			return False
 		else:
 			for channel in col:
 				if channel == self.nodata:
@@ -81,30 +81,30 @@ class TiffCutter:
 		new_image.close()
 
 	def __cut_image(self, sub_matrix, ds, y, x):
-	    for i in range(sub_matrix.shape[1]):
-	        for j in range(sub_matrix.shape[2]):
-	            if self.__check_all_bands(sub_matrix[:,j,i]):
-	                return False
-	    self.__save_raster(sub_matrix, ds, y, x)
-	    return True
+		for i in range(sub_matrix.shape[1]):
+			for j in range(sub_matrix.shape[2]):
+				if self.__check_all_bands(sub_matrix[:,j,i]):
+					return False
+		self.__save_raster(sub_matrix, ds, y, x)
+		return True
 
 	def __color_square(self, sub_matrix, bands):
-	    for i in range(sub_matrix.shape[1]):
-	        sub_matrix[:,0,i] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
-	    for i in range(sub_matrix.shape[1]):
-	        sub_matrix[:,self.delta-1,i] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
-	    for j in range(sub_matrix.shape[2]):
-	        sub_matrix[:,j,0] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
-	    for j in range(sub_matrix.shape[2]):
-	        sub_matrix[:,j,self.delta-1] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
+		for i in range(sub_matrix.shape[1]):
+			sub_matrix[:,0,i] = [
+				randint(0, 255) for k in range(bands)
+			]
+		for i in range(sub_matrix.shape[1]):
+			sub_matrix[:,self.delta-1,i] = [
+				randint(0, 255) for k in range(bands)
+			]
+		for j in range(sub_matrix.shape[2]):
+			sub_matrix[:,j,0] = [
+				randint(0, 255) for k in range(bands)
+			]
+		for j in range(sub_matrix.shape[2]):
+			sub_matrix[:,j,self.delta-1] = [
+				randint(0, 255) for k in range(bands)
+			]
 
 	def __check_directory(self):
 		if not os.path.exists(self.directory):
@@ -133,20 +133,20 @@ class TiffCutter:
 		image_array_cpy = np.copy(image_array)
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
-			    if ( 
-			    	(i+self.delta)<=ds.width and 
-			    	(j+self.delta)<=ds.height
-			    ):
-			        if self.__cut_image(
-				        	image_array[:,j:j+self.delta,i:i+self.delta],
-				        	ds,
-				        	j,
-				        	i
-			        	):
-			            self.__color_square(
-			            	image_array_cpy[:,j:j+self.delta, i:i+self.delta],
-			            	len(bands)
-			            )
+				if (
+				(i+self.delta)<=ds.width and
+					(j+self.delta)<=ds.height
+				):
+					if self.__cut_image(
+							image_array[:,j:j+self.delta,i:i+self.delta],
+							ds,
+							j,
+							i
+						):
+						self.__color_square(
+							image_array_cpy[:,j:j+self.delta, i:i+self.delta],
+							len(bands)
+						)
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
 		if self.shape_file:
