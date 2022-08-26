@@ -126,10 +126,12 @@ class TiffCutter:
 			dtype=np.float64,
 			transform=ds.transform
 		)
-		if len(bands) == 0:
+		if len(self.bands) == 0:
 			image_array = ds.read()
+			amount_bands_used = len(ds.indexes)
 		else:
-			image_array = ds.read(bands)
+			image_array = ds.read(self.bands)
+			amount_bands_used = len(self.bands)
 		image_array_cpy = np.copy(image_array)
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
@@ -145,7 +147,7 @@ class TiffCutter:
 						):
 						self.__color_square(
 							image_array_cpy[:,j:j+self.delta, i:i+self.delta],
-							len(bands)
+							amount_bands_used
 						)
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
