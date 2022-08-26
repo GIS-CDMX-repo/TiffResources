@@ -15,6 +15,7 @@ class TiffCutter:
 			skip: total pixels to skip,
 			directory: name of the directory to store the resultant tiffs
 			tiffMap: resultant mapped tiff of all squares
+			bands: list of bands that are going to be used, if empty will use all bands
 	"""
 	def __init__(
 		self,
@@ -22,14 +23,16 @@ class TiffCutter:
 		skip: int = 20,
 		directory: str = '.',
 		tiffMap: str = 'raster_map.tif',
+		bands: list = []
 		nodata: float = np.nan,
 		shape_file: bool = False,
 		resources_dir: str = 'resources'
 	):
 		self.delta = delta
+		self.skip = skip
 		self.directory = directory
 		self.tiffMap = tiffMap
-		self.skip = skip
+		self.bands = bands
 		self.nodata = nodata
 		self.shape_file = shape_file
 		self.df = pd.DataFrame(columns=['geometry'])
@@ -123,7 +126,10 @@ class TiffCutter:
 			dtype=np.float64,
 			transform=ds.transform
 		)
-		image_array = ds.read()
+		if len(bands) == 0:
+			image_array = ds.read()
+		else:
+			image_array = ds.read(bands)
 		image_array_cpy = np.copy(image_array)
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
@@ -139,7 +145,7 @@ class TiffCutter:
 			        	):
 			            self.__color_square(
 			            	image_array_cpy[:,j:j+self.delta, i:i+self.delta],
-			            	ds.count
+			            	len(bands)
 			            )
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
