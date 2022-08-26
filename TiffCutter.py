@@ -31,7 +31,7 @@ class TiffCutter:
 		nodata: float = np.nan,
 		shapefile: bool = False,
 		shapefile_name: str = 'coordinates',
-		resources_dir: str = 'resources'
+		target_dir: str = 'resources'
 	):
 		self.delta = delta
 		self.skip = skip
@@ -43,7 +43,7 @@ class TiffCutter:
 		self.shapefile_name = shapefile_name
 		self.df = pd.DataFrame(columns=['geometry'])
 		self.raster_num = 0
-		self.resources_dir = resources_dir
+		self.target_dir = target_dir
 
 	def __check_all_bands(self, col):
 		if np.isnan(self.nodata):
@@ -115,14 +115,14 @@ class TiffCutter:
 	def __check_directory(self):
 		if not os.path.exists(self.directory):
 			os.makedirs(self.directory)
-		if not os.path.exists(self.resources_dir):
-			os.makedirs(self.resources_dir)
+		if not os.path.exists(self.target_dir):
+			os.makedirs(self.target_dir)
 
 
 	def cut(self, ds):
 		self.__check_directory()
 		image_cpy = rasterio.open(
-			f"{self.resources_dir}/{self.tiffMap}",
+			f"{self.target_dir}/{self.tiffMap}",
 			'w',
 			driver="GTiff",
 			width=ds.width,
@@ -159,4 +159,4 @@ class TiffCutter:
 		image_cpy.close()
 		if self.shapefile:
 			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
-			gdf.to_file(f"{self.resources_dir}/{self.shapefile_name}.shp")
+			gdf.to_file(f"{self.target_dir}/{self.shapefile_name}.shp")
