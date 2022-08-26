@@ -11,11 +11,15 @@ class TiffCutter:
 	""" cuts a tif file into n-squares from delta size and saves them
 		on a specific directory
 		params:
-			delta: size of squares,
-			skip: total pixels to skip,
+			delta: size of squares
+			skip: total pixels to skip
 			directory: name of the directory to store the resultant tiffs
 			tiffMap: resultant mapped tiff of all squares
 			bands: list of bands that are going to be used, if empty will use all bands
+			nodata: sets the value that will be used to fill-up the nodata values
+			shapefile: if True, it will store the shapefile in the target directory
+			shapefile_name: name of the resulting shapefile
+			target_dir: target directory where the files are going to be stored
 	"""
 	def __init__(
 		self,
