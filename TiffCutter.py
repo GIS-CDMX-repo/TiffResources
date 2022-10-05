@@ -159,4 +159,4 @@ class TiffCutter:
 		image_cpy.close()
 		if self.shapefile:
 			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
-			gdf.to_file(f"{self.target_dir}/{self.shapefile_name}.shp")
+			gdf.to_file(f"{self.target_dir}/{self.shapefile_name}.shp", crs=ds.meta["crs"])
