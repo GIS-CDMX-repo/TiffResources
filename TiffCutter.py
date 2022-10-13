@@ -11,10 +11,15 @@ class TiffCutter:
 	""" cuts a tif file into n-squares from delta size and saves them
 		on a specific directory
 		params:
-			delta: size of squares,
-			skip: total pixels to skip,
+			delta: size of squares
+			skip: total pixels to skip
 			directory: name of the directory to store the resultant tiffs
 			tiffMap: resultant mapped tiff of all squares
+			bands: list of bands that are going to be used, if empty will use all bands
+			nodata: sets the value that will be used to fill-up the nodata values
+			shapefile: if True, it will store the shapefile in the target directory
+			shapefile_name: name of the resulting shapefile
+			target_dir: target directory where the files are going to be stored
 	"""
 	def __init__(
 		self,
@@ -22,33 +27,37 @@ class TiffCutter:
 		skip: int = 20,
 		directory: str = '.',
 		tiffMap: str = 'raster_map.tif',
+		bands: list = [],
 		nodata: float = np.nan,
-		shape_file: bool = False,
-		resources_dir: str = 'resources'
+		shapefile: bool = False,
+		shapefile_name: str = 'coordinates',
+		target_dir: str = 'resources'
 	):
 		self.delta = delta
+		self.skip = skip
 		self.directory = directory
 		self.tiffMap = tiffMap
-		self.skip = skip
+		self.bands = bands
 		self.nodata = nodata
-		self.shape_file = shape_file
+		self.shapefile = shapefile
+		self.shapefile_name = shapefile_name
 		self.df = pd.DataFrame(columns=['geometry'])
 		self.raster_num = 0
-		self.resources_dir = resources_dir
+		self.target_dir = target_dir
 
 	def __check_all_bands(self, col):
 		if np.isnan(self.nodata):
-		    for channel in col:
-		        if np.isnan(channel):
-		            return True
-		    return False
+			for channel in col:
+				if np.isnan(channel):
+					return True
+			return False
 		else:
 			for channel in col:
 				if channel == self.nodata:
 					return True
 			return False
 
-	def __write_shape_file(self, new_image):
+	def __write_shapefile(self, new_image):
 		poly = box(*new_image.bounds)
 		df1 = pd.DataFrame({'geometry': poly}, index=[0])
 		self.df = pd.concat([self.df,df1], axis=0, ignore_index=True)
@@ -66,83 +75,88 @@ class TiffCutter:
 			driver="GTiff",
 			width=self.delta,
 			height=self.delta,
-			count=ds.count,
+			count=len(ds.indexes),
 			nodata=np.nan,
 			dtype=np.float64,
 			transform=transform
 		)
 		self.raster_num += 1
-		if self.shape_file:
-			self.__write_shape_file(new_image)
+		if self.shapefile:
+			self.__write_shapefile(new_image)
 		new_image.write(raster_image)
 		new_image.close()
 
 	def __cut_image(self, sub_matrix, ds, y, x):
-	    for i in range(sub_matrix.shape[1]):
-	        for j in range(sub_matrix.shape[2]):
-	            if self.__check_all_bands(sub_matrix[:,j,i]):
-	                return False
-	    self.__save_raster(sub_matrix, ds, y, x)
-	    return True
+		for i in range(sub_matrix.shape[1]):
+			for j in range(sub_matrix.shape[2]):
+				if self.__check_all_bands(sub_matrix[:,j,i]):
+					return False
+		self.__save_raster(sub_matrix, ds, y, x)
+		return True
 
 	def __color_square(self, sub_matrix, bands):
-	    for i in range(sub_matrix.shape[1]):
-	        sub_matrix[:,0,i] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
-	    for i in range(sub_matrix.shape[1]):
-	        sub_matrix[:,self.delta-1,i] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
-	    for j in range(sub_matrix.shape[2]):
-	        sub_matrix[:,j,0] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
-	    for j in range(sub_matrix.shape[2]):
-	        sub_matrix[:,j,self.delta-1] = [
-	        	randint(0, 255) for k in range(bands)
-	        ]
+		for i in range(sub_matrix.shape[1]):
+			sub_matrix[:,0,i] = [
+				randint(0, 255) for k in range(bands)
+			]
+		for i in range(sub_matrix.shape[1]):
+			sub_matrix[:,self.delta-1,i] = [
+				randint(0, 255) for k in range(bands)
+			]
+		for j in range(sub_matrix.shape[2]):
+			sub_matrix[:,j,0] = [
+				randint(0, 255) for k in range(bands)
+			]
+		for j in range(sub_matrix.shape[2]):
+			sub_matrix[:,j,self.delta-1] = [
+				randint(0, 255) for k in range(bands)
+			]
 
 	def __check_directory(self):
 		if not os.path.exists(self.directory):
 			os.makedirs(self.directory)
-		if not os.path.exists(self.resources_dir):
-			os.makedirs(self.resources_dir)
+		if not os.path.exists(self.target_dir):
+			os.makedirs(self.target_dir)
 
 
 	def cut(self, ds):
 		self.__check_directory()
 		image_cpy = rasterio.open(
-			f"{self.resources_dir}/{self.tiffMap}",
+			f"{self.target_dir}/{self.tiffMap}",
 			'w',
 			driver="GTiff",
 			width=ds.width,
 			height=ds.height,
-			count=ds.count,
+			count=len(ds.indexes),
 			nodata=np.nan,
 			dtype=np.float64,
 			transform=ds.transform
 		)
-		image_array = ds.read()
+		if not len(self.bands):
+			image_array = ds.read()
+			amount_bands_used = len(ds.indexes)
+		else:
+			image_array = ds.read(self.bands)
+			amount_bands_used = len(self.bands)
 		image_array_cpy = np.copy(image_array)
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
-			    if ( 
-			    	(i+self.delta)<=ds.width and 
-			    	(j+self.delta)<=ds.height
-			    ):
-			        if self.__cut_image(
-				        	image_array[:,j:j+self.delta,i:i+self.delta],
-				        	ds,
-				        	j,
-				        	i
-			        	):
-			            self.__color_square(
-			            	image_array_cpy[:,j:j+self.delta, i:i+self.delta],
-			            	ds.count
-			            )
+				if (
+				(i+self.delta)<=ds.width and
+					(j+self.delta)<=ds.height
+				):
+					if self.__cut_image(
+							image_array[:,j:j+self.delta,i:i+self.delta],
+							ds,
+							j,
+							i
+						):
+						self.__color_square(
+							image_array_cpy[:,j:j+self.delta, i:i+self.delta],
+							amount_bands_used
+						)
 		image_cpy.write(image_array_cpy)
 		image_cpy.close()
-		if self.shape_file:
+		if self.shapefile:
 			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
-			gdf.to_file(f"{self.resources_dir}/coordinates.shp")
+			gdf.to_file(f"{self.target_dir}/{self.shapefile_name}.shp", crs=ds.meta["crs"])
