@@ -75,7 +75,7 @@ class TiffCutter:
 			driver="GTiff",
 			width=self.delta,
 			height=self.delta,
-			count=ds.count,
+			count=len(ds.indexes),
 			nodata=np.nan,
 			dtype=np.float64,
 			transform=transform
@@ -127,7 +127,7 @@ class TiffCutter:
 			driver="GTiff",
 			width=ds.width,
 			height=ds.height,
-			count=ds.count,
+			count=len(ds.indexes),
 			nodata=np.nan,
 			dtype=np.float64,
 			transform=ds.transform
