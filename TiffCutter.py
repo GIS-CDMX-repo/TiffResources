@@ -132,7 +132,7 @@ class TiffCutter:
 			dtype=np.float64,
 			transform=ds.transform
 		)
-		if len(self.bands) == 0:
+		if not len(self.bands):
 			image_array = ds.read()
 			amount_bands_used = len(ds.indexes)
 		else:
