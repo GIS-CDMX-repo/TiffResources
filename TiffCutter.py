@@ -14,7 +14,6 @@ class TiffCutter:
 			delta: size of squares
 			skip: total pixels to skip
 			directory: name of the directory to store the resultant tiffs
-			tiffMap: resultant mapped tiff of all squares
 			bands: list of bands that are going to be used, if empty will use all bands
 			nodata: sets the value that will be used to fill-up the nodata values
 			shapefile: if True, it will store the shapefile in the target directory
@@ -26,7 +25,6 @@ class TiffCutter:
 		delta: int = 20,
 		skip: int = 20,
 		directory: str = '.',
-		tiffMap: str = 'raster_map.tif',
 		bands: list = [],
 		nodata: float = np.nan,
 		shapefile: bool = False,
@@ -36,7 +34,6 @@ class TiffCutter:
 		self.delta = delta
 		self.skip = skip
 		self.directory = directory
-		self.tiffMap = tiffMap
 		self.bands = bands
 		self.nodata = nodata
 		self.shapefile = shapefile
@@ -94,24 +91,6 @@ class TiffCutter:
 		self.__save_raster(sub_matrix, ds, y, x)
 		return True
 
-	def __color_square(self, sub_matrix, bands):
-		for i in range(sub_matrix.shape[1]):
-			sub_matrix[:,0,i] = [
-				randint(0, 255) for k in range(bands)
-			]
-		for i in range(sub_matrix.shape[1]):
-			sub_matrix[:,self.delta-1,i] = [
-				randint(0, 255) for k in range(bands)
-			]
-		for j in range(sub_matrix.shape[2]):
-			sub_matrix[:,j,0] = [
-				randint(0, 255) for k in range(bands)
-			]
-		for j in range(sub_matrix.shape[2]):
-			sub_matrix[:,j,self.delta-1] = [
-				randint(0, 255) for k in range(bands)
-			]
-
 	def __check_directory(self):
 		if not os.path.exists(self.directory):
 			os.makedirs(self.directory)
@@ -121,42 +100,24 @@ class TiffCutter:
 
 	def cut(self, ds):
 		self.__check_directory()
-		image_cpy = rasterio.open(
-			f"{self.target_dir}/{self.tiffMap}",
-			'w',
-			driver="GTiff",
-			width=ds.width,
-			height=ds.height,
-			count=len(ds.indexes),
-			nodata=np.nan,
-			dtype=np.float64,
-			transform=ds.transform
-		)
 		if not len(self.bands):
 			image_array = ds.read()
 			amount_bands_used = len(ds.indexes)
 		else:
 			image_array = ds.read(self.bands)
 			amount_bands_used = len(self.bands)
-		image_array_cpy = np.copy(image_array)
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
 				if (
-				(i+self.delta)<=ds.width and
+					(i+self.delta)<=ds.width and
 					(j+self.delta)<=ds.height
 				):
-					if self.__cut_image(
-							image_array[:,j:j+self.delta,i:i+self.delta],
-							ds,
-							j,
-							i
-						):
-						self.__color_square(
-							image_array_cpy[:,j:j+self.delta, i:i+self.delta],
-							amount_bands_used
-						)
-		image_cpy.write(image_array_cpy)
-		image_cpy.close()
+					self.__cut_image(
+						image_array[:,j:j+self.delta,i:i+self.delta],
+						ds,
+						j,
+						i
+					)
 		if self.shapefile:
 			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
 			gdf.to_file(f"{self.target_dir}/{self.shapefile_name}.shp", crs=ds.meta["crs"])
