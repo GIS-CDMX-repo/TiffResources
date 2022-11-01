@@ -109,15 +109,15 @@ class TiffCutter:
 		for i in range(0, ds.width, self.skip):
 			for j in range(0, ds.height, self.skip):
 				if (
-				(i+self.delta)<=ds.width and
+					(i+self.delta)<=ds.width and
 					(j+self.delta)<=ds.height
 				):
-					if self.__cut_image(
-							image_array[:,j:j+self.delta,i:i+self.delta],
-							ds,
-							j,
-							i
-						):
+					self.__cut_image(
+						image_array[:,j:j+self.delta,i:i+self.delta],
+						ds,
+						j,
+						i
+					)
 		if self.shapefile:
 			gdf = gpd.GeoDataFrame(self.df,geometry='geometry')
 			gdf.to_file(f"{self.target_dir}/{self.shapefile_name}.shp", crs=ds.meta["crs"])
