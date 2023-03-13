@@ -39,7 +39,6 @@ class Tiff2Numpy:
 
 		Args:
 			name: This is how the resulting numpy file will be named
-		
 		"""
 		rasters = os.listdir(self.path_to_imgs)
 		numpy_rasters = []
@@ -57,7 +56,6 @@ class Tiff2Numpy:
 
 		Args:
 			name: This is how the resulting numpy file will be named
-		
 		"""
 		rasters = os.listdir(self.path_to_imgs)
 		numpy_rasters = []
@@ -67,3 +65,19 @@ class Tiff2Numpy:
 				with rasterio.open(f"{self.path_to_imgs}/{raster}",'r') as ds:
 					numpy_rasters.append(ds.read())
 		np.save(f"{self.path_to_numpy}/{name}", numpy_rasters, allow_pickle=True)
+
+	def convert_2_nbyx_npz(self, name):
+		"""Cuts the n GeoTIFF images in path and saves a numpy
+		file with the data in the format of (n, bands, y, x) in a .npz format
+
+		Args:
+			name: This is how the resulting npz file will be named
+		"""
+		rasters = os.listdir(self.path_to_imgs)
+		npz_rasters = {}
+		rasters = sorted(rasters, key=self.__numeric_sort)
+		for raster in rasters:
+			if raster.endswith(".tif"):
+				with rasterio.open(f"{self.path_to_imgs}/{raster}",'r') as ds:
+					npz_rasters[raster]= ds.read()
+		np.savez(f"{self.path_to_numpy}/{name}.npz", **npz_rasters)
